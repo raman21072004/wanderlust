@@ -1,0 +1,27 @@
+<% layout('layouts/boilerplates') %>
+<div class="row">
+    <div class="col-8 offset-2">
+        <div class="card">
+            <div class="card-header">
+                <h1 class="card-title"><%= listing.title %></h1>
+            </div>
+            <div class="card-body">
+                <% if (listing.img || listing.image) { %>
+                    <img src="<%= listing.img || listing.image %>" alt="<%= listing.title %>" class="card-img-top img-fluid" onerror="this.onerror=null;this.src='https://via.placeholder.com/640x400?text=Image+Unavailable';" />
+                <% } else { %>
+                    <img src="https://via.placeholder.com/640x400?text=No+Image" alt="No image available" class="card-img-top img-fluid" />
+                <% } %>
+                <p class="card-text mt-3"><%= listing.description %></p>
+                <p class="card-text"><strong>Price:</strong> $<%= listing.price %></p>
+                <p class="card-text"><strong>Location:</strong> <%= listing.location %></p>
+                <p class="card-text"><strong>Country:</strong> <%= listing.country %></p>
+            </div>
+            <div class="card-footer">
+                <a href="/listings/<%= listing._id %>/edit" class="btn btn-primary">Edit Listing</a>
+                <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-danger">Delete Listing</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
