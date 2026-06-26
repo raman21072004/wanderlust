@@ -1,0 +1,50 @@
+.flash-notifications
+{
+    position: fixed;
+    top:5rem;
+    left: 50%; /* Move to the middle of the viewport horizontally */
+    transform: translate(-50%, -50%);
+    width:fit-content;
+    height: fit-content;
+    font-family:Montserrat; 
+    font-weight: 400;
+    font-size:2.5vmin; 
+    padding: 1.5vmin 2.5vmin; 
+    background-color: rgb(32, 32, 32); 
+    color:white;
+    margin-top: 1rem;
+    border-radius: 50px;
+    animation: flash;
+    animation-duration: 5s;
+    animation-timing-function: linear;
+    animation-iteration-count: 1;
+}
+
+.success
+{
+    background-color: rgb(44, 129, 44);
+}
+
+.failure
+{
+    background-color: rgb(238, 58, 58);
+}
+
+@keyframes flash {
+    0%{
+        opacity: 1;
+    }
+    100%
+    {
+        opacity: 0;
+        display: none;
+    }
+}
+@media (max-width:768px) {
+    .flash-notifications
+    {
+        padding: 1rem 1.35rem;
+        margin-top: 1rem;
+        font-size: 4vmin;
+    }
+}

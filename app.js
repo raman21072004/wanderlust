@@ -1,129 +1,132 @@
-const express=require('express');
-const app=express();
-const mongoose=require('mongoose');
-const Listing=require('./models/listing.js');
-const path=require('path');
-app.set('view engine','ejs');
-app.set('views',path.join(__dirname,'views'));
-const method=require('method-override');
-app.use(method('_method'));
-app.use(express.urlencoded({extended:true}));
-// const {listingSchema}=require('./schema.js');
-const ejsMate=require('ejs-mate');
-
-// async error wrapper helpers
-const wrapAsync = fn => {
-    return function (req, res, next) {
-        fn(req, res, next).catch(next);
-    };
-};
-app.use(express.static(path.join(__dirname,'public')));
-app.engine('ejs',ejsMate);
-const MONGO_URL='mongodb://localhost:27017/wanderlust';
-async function main(){
-    await mongoose.connect(MONGO_URL);
-    console.log('Connected to MongoDB');
+if(process.env.NODE_ENV !=="production")
+{
+    require('dotenv').config()
 }
-main().then(() => {
-    console.log('Main function completed successfully');
-}).catch(err => {
-    console.log(err);
-});
-app.get('/',async (req,res)=>{
-    const allListings=await Listing.find({});
-    res.render('listings/index.ejs',{allListings});
-});
-app.get('/listings',async (req,res)=>{
-    const allListings=await Listing.find({});
-    res.render('listings/index.ejs',{allListings});
+//admin user id and password {Admin, admin@gmail.com, admin@123}
+const express = require('express');
+const app = express();
+const path = require('path');
+const bodyParser = require('body-parser');
+const methodOverride = require('method-override');
+const ejsMate = require('ejs-mate');
+const mongoose = require('mongoose');
+//acquiring session and many more models
+const session=require("express-session");
+const flash=require("connect-flash");
+//acquiring error modules
+const wrapAsync = require('./utilities/Errors/wrapAsync');
+const ExpressError = require('./utilities/Errors/ExpressError');
+//acquiring models
+const User=require("./models/user.js");
+const Listing = require('./models/listing');
+const Review = require("./models/review.js");
+//acquiring passport modules for authentication and authorization
+const passport=require("passport")
+const { Strategy: LocalStrategy }=require("passport-local")
+//acquiring multer for image uploads
 
-});
-app.get('/listings/new',(req,res)=>{
-    res.render('listings/new.ejs', { errors: [], listing: {} });
-});
-app.get('/listings/:id',async (req,res)=>{
-    let {id}=req.params;
-    const listing=await Listing.findById(id);
-    res.render('listings/show.ejs',{listing});
-}); 
-app.post('/listings', async (req, res) => {
-    const listingData = req.body.listing || {};
+const dbUrl=process.env.ATLAS_DB_URL || "mongodb://127.0.0.1:27017/wanderlust";
 
-    try {
-        const newListing = new Listing(listingData);
-        await newListing.save();
-        return res.redirect('/listings');
-    } catch (err) {
-        console.error(err);
 
-        if (err.name === 'ValidationError') {
-            const errors = Object.values(err.errors).map(e => e.message);
-            return res.status(400).render('listings/new', {
-                errors,
-                listing: listingData
-            });
-        }
+// Setting Up Things.....
 
-        return res.status(500).send('Internal Server Error');
+// Set up view engine and directories
+app.set('views', path.join(__dirname, 'views'));
+app.set('view engine', 'ejs');
+app.engine('ejs', ejsMate);
+
+// Serve static files
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(methodOverride('_method'));
+
+
+// Connect to MongoDB
+async function main() {
+    await mongoose.connect(dbUrl);
+}
+main()
+    .then(() => console.log('Connected to MongoDB: ' + dbUrl))
+    .catch(err => console.log(err));
+
+
+//express-seeion settings and usage
+const sessionOptions={
+    secret:"MySecretKey",
+    resave:false,
+    saveUninitialized:true,
+    cookie:{
+        expires:Date.now() + 1000*60*60*24*3,
+        maxAge:1000*60*60*24*3,
+        httpOnly:true,
     }
-});
-app.get('/listings/:id/edit',async (req,res)=>{
-    let {id}=req.params;
-    const listing=await Listing.findById(id);
-    res.render('listings/edit.ejs',{listing});
-});
-app.put('/listings/:id', wrapAsync(async (req, res, next) => {
-    let {id}=req.params;
-    try {
-        await Listing.findByIdAndUpdate(id, req.body.listings, {
-            runValidators: true,
-            context: 'query',
-            returnDocument: 'after'
-        });
-        return res.redirect(`/listings/${id}`);
-    } catch (err) {
-        if (err.name === 'ValidationError' || err.name === 'CastError') {
-            const errors = err.name === 'ValidationError' ? Object.values(err.errors).map(e => e.message) : [err.message];
-            const listing = { _id: id, ...req.body.listings };
-            return res.status(400).render('listings/edit', { errors, listing });
-        }
-        throw err;
-    }
-}));
-app.delete('/listings/:id',async (req,res)=>{
-    let {id}=req.params;
-    await Listing.findByIdAndDelete(id);
-    res.redirect('/listings');
+}
+
+//express-session usage
+app.use(session(sessionOptions));
+//connect-flash usage
+app.use(flash());
+//passport middlware is used for sessions so we need to initialize it fresh for every session
+app.use(passport.initialize());
+app.use(passport.session())
+//authentication method using LocalStrategy
+passport.use(new LocalStrategy(User.authenticate()));
+//serialize and deserialize user -> to store a users info acquired in a session
+passport.serializeUser(User.serializeUser());
+passport.deserializeUser(User.deserializeUser());
+
+
+
+// Root route
+app.get('/', (req, res) => {
+    res.redirect("/listings");
 });
 
-app.get('/privacy', (req, res) => {
-    res.render('privacy');
+//middleware to acquire flash data
+app.use((req,res,next)=>{
+    res.locals.success=req.flash("success");
+    res.locals.error=req.flash("error");
+    res.locals.currentUser=req.user;
+    res.locals.taxationRate = 13.5;
+    next();
 });
 
-app.get('/terms', (req, res) => {
-    res.render('terms');
+// Acquire listing routes
+const listingRoutes = require("./routes/listingRoutes.js");
+app.use("/listings", listingRoutes);
+
+//acquire review routes
+const reviewRoutes=require("./routes/reviewRoutes.js");
+app.use("/listings/:id/reviews",reviewRoutes);
+
+//acquire user routes
+const userRoutes=require("./routes/userRoutes.js");
+app.use("/user",userRoutes);
+
+//acquire booking routes
+const bookingRoutes=require("./routes/bookingRoutes.js")
+app.use("/bookings",bookingRoutes);
+
+// Error handling middleware
+app.all("*", (req, res, next) => {
+    next(new ExpressError(404, "Page not Found!!"));
 });
 
-// global error handler
+// Error handling middleware
 app.use((err, req, res, next) => {
-    console.error(err);
-    if (err.name === 'ValidationError' || err.name === 'CastError') {
-        return res.status(400).send('Invalid input: please check your values.');
-    }
-    res.status(500).send('Internal server error');
+    console.error(err.stack.split('\n')[1]);
+    const error = {
+        status: err.status || 500,
+        message: err.message || 'Internal Server Error',
+        firstLine: err.stack.split('\n')[1] || 'No stack trace available'
+    };
+    res.status(error.status);
+    res.render('listings/error', { error });
 });
 
-// app.get('/testlistings', async (req,res)=>{
-//     let newListing=new Listing({
-//         title:'Beautiful Beach',
-//         description:'A beautiful beach with crystal clear water and white sand.',
-//         price:100,
-//         location:'Maldives',    
-//         country:'Maldives'
-//     });
-//     await newListing.save();
-//     res.send('Test listing created');
-// });
-app.listen(3000,()=>{
-    console.log('Server is running on port 3000');
+// Starting to listen to port
+const port = 8080;
+app.listen(port, () => {
+    console.log(`Server is running on: http://localhost:${port}`);
 });

@@ -1,18 +1,84 @@
-<%layout('layouts/boilerplates')%>
+<%- layout('layouts/boilerplate') %>
+<link rel="stylesheet" href="/css/listings/index.css">
 <body>
-    <h3>All Listings</h3>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));grid-gap:1rem;">
-     <%for (let listing of allListings ){%>
-    <div class="card" style="width:100%;">
-  <img src="<%= listing.img || listing.image || 'https://a0.muscache.com/im/pictures/7f1a9527-58aa-4a8a-907d-7f443c2a30c7.jpg?im_w=1200' %>" onerror="this.onerror=null;this.src='https://via.placeholder.com/480x320?text=Image+Unavailable';" class="card-img-top" alt="<%= listing.title %>" style="object-fit:cover;height:180px;width:100%;">
-  <div class="card-body">
-    <h5 class="card-title"><%= listing.title %></h5>
-    <p class="card-text"><%= listing.description %></p>
-    <p class="card-text" style="font-weight:bold;">Price: ₹<%= listing.price %></p>
-    <a href="/listings/<%= listing._id %>" class="btn btn-primary">View Details</a>
-  </div>
-  
-</div>
- <%}%>
-    </div>
+    <form action="/listings/apply-filters" method="post">
+        <div id="container">
+            <div id="filters-container">
+                <h5>Categories</h5>
+                <div class="scroll-icon left">
+                    <i class="fa-solid fa-circle-chevron-left"></i>
+                </div>
+                <div id="filters">
+                    <% categories.forEach(category => { %>
+                        <div class="filter">
+                            <label>
+                                <input type="checkbox" name="categories" value="<%= category._id %>" class="filter-checkbox" <%= selectedCategories.includes(category._id.toString()) ? 'checked' : '' %>>
+                                <div class="filter-content">
+                                    <i class="fa <%= category.icon %>"></i>
+                                    <p><%= category.name %></p>
+                                </div>
+                            </label>
+                        </div>
+                    <% }); %>
+                </div>
+                <div class="scroll-icon right">
+                    <i class="fa-solid fa-circle-chevron-right"></i>
+                </div>
+            </div>
+            <div id="taxation">
+                <label>
+                    <input type="checkbox" name="taxation" id="tax-checkbox" value="true" <%= applyTaxation ? 'checked' : '' %>>
+                    <div class="filter">
+                        <div class="filter-content">
+                            <i class="fa-solid fa-indian-rupee-sign"></i>
+                            <p>Include Taxes</p>
+                        </div>
+                    </div>
+                </label>                
+            </div>
+            <!-- Conditionally render buttons based on route -->
+            <% if (isApplyFiltersPage) { %>
+                <div class="apply-filters">
+                    <button type="submit" id="apply-filters-button">Apply Filters</button>&nbsp;&nbsp;
+                    <button type="button" id="apply-filters-button" onclick="window.location.href='/listings'">Clear Filters</button>
+                </div>
+            <% } else { %>
+                <div class="apply-filters">
+                    <button type="submit" id="apply-filters-button">Apply Filters</button>
+                </div>
+            <% } %>
+        </div>
+    </form>  
+    <% if (currentUser) { %>
+        <h1 class="name">Welcome, <%= currentUser.fullName %></h1>
+    <% } %>
+    <% if (currentUser && (currentUser.username.toString() === "Admin")) { %>
+        <button class="create" onclick="window.location.href='/listings/new'">Create new Stay</button>
+    <% } %>
+    <h1 class="list">Wanderlust - Resorts and Stays</h1>    
+    <div class="cards-container">
+        <% if (l) { %>
+            <% l.forEach(item => { %>
+                <div class="card" onclick="window.location.href='/listings/<%= item._id %>'">
+                    <% if (item.image && item.image.url) { %>
+                        <img src="<%= item.image.url %>" class="card-img-top" alt="destination">
+                    <% } else { %>
+                        <img src="https://example.com/default-image.jpg" class="card-img-top" alt="default image">
+                    <% } %>
+                    <div class="card-body">
+                        <h5 class="card-title"><%= item.title %></h5>
+                        <p class="card-text">
+                            <%= item.country %>
+                            <br>
+                            ₹<%= item.price %> /night
+                        </p>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+        <% } else { %>
+            <h4>Sorry, your search doesn't match with our data</h4>
+        <% } %>  
+    <script src="/js/listings/index.js"></script> 
 </body>
+</html>

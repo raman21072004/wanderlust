@@ -1,64 +1,55 @@
-<% layout('layouts/boilerplates') %>
-<div class="row">
-    <div class="col-8 offset-2">
-        <h3 class="mb-4">Edit Listing</h3>
-        <% if (typeof errors !== 'undefined' && errors.length) { %>
-            <div class="alert alert-danger">
-                <ul class="mb-0">
-                    <% errors.forEach(function(error){ %>
-                        <li><%= error %></li>
-                    <% }) %>
-                </ul>
+<%= layout("layouts/boilerplate") %>
+<link rel="stylesheet" href="/css/listings/edit.css">
+<body>
+    <div class="form-container">
+        <h1>Wanderlust - Edit Stay <%= result.title %></h1>
+        <form method="post" action="/listings/<%= result._id %>/edit?_method=PUT" novalidate class="needs-validation" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="listing[title]" placeholder="Enter title" value="<%= result.title %>" required>
+                <div class="invalid-feedback">Title must be less than 50 characters.</div>
             </div>
-        <% } %>
-        <form action="/listings/<%= listing._id %>?_method=PUT" method="POST" novalidate class="needs-validation">
-            <div class="mb-3">
-                <label for="title" class="form-label">Title</label>
-                <input type="text" name="listings[title]" placeholder="Title" value="<%= listing.title %>" class="form-control" required>
-                <div class="invalid-feedback">Please provide a title.</div>
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="listing[description]" placeholder="Enter description" required><%= result.description %></textarea>
+                <div class="invalid-feedback">Description length should be in the range of 50-500 characters</div>
             </div>
-            <div class="mb-3">
-                <label for="description" class="form-label">Description</label>
-                <textarea name="listings[description]" placeholder="Description" class="form-control" rows="4" required><%= listing.description %></textarea>
-                <div class="invalid-feedback">Please provide a description.</div>
+            <div class="image-preview">
+                <% if (result.image && result.image.url) { %>
+                    <img src="<%= result.image.url %>" alt="Image Preview">
+                <% } %>
             </div>
             <div class="mb-3">
-                <label for="price" class="form-label">Price</label>
-                <input type="text" inputmode="decimal" name="listings[price]" placeholder="Price" value="<%= listing.price %>" class="form-control" required>
-                <div class="invalid-feedback">Please provide a price.</div>
-                <div class="form-text">Enter a non-numeric value like "abc" to test CastError (server-side).</div>
+                <label for="image-url" class="form-label">Image URL</label>
+                <input type="file" id="image-url" name="listing[image]" class="form-control" placeholder="Enter image URL" required value="<%= result.image %>">
+                <div class="invalid-feedback">
+                    Please provide a valid file and ensure that you are not providing the same image again
+                </div>
             </div>
-            <div class="mb-3">
-                <label for="location" class="form-label">Location</label>
-                <input type="text" name="listings[location]" placeholder="Location" value="<%= listing.location %>" class="form-control" required>
-                <div class="invalid-feedback">Please provide a location.</div>
+            <div class="form-group">
+                <label for="price">Price in ₹</label>
+                <input type="number" id="price" name="listing[price]" placeholder="Enter price in ₹" value="<%= result.price %>" required>
+                <div class="invalid-feedback">Price must be greater than 500.</div>
             </div>
-            <div class="mb-3">
-                <label for="country" class="form-label">Country</label>
-                <input type="text" name="listings[country]" placeholder="Country" value="<%= listing.country %>" class="form-control" required>
-                <div class="invalid-feedback">Please provide a country.</div>
+            <div class="form-group">
+                <label for="location">Location</label>
+                <input type="text" id="location" name="listing[location]" placeholder="Enter location" value="<%= result.location %>" required>
             </div>
-            <div class="mb-3">
-                <label for="img" class="form-label">Image URL</label>
-                <input type="text" name="listings[img]" placeholder="Image URL" value="<%= listing.img %>" class="form-control">
+            <div class="form-group">
+                <label for="country">Country</label>
+                <input type="text" id="country" name="listing[country]" placeholder="Enter country" value="<%= result.country %>" required>
             </div>
-            <button type="submit" class="btn btn-primary">Update Listing</button>
+            <div class="form-group">
+                <label>Categories:</label>
+                <% categories.forEach(category => { %>
+                    <div>
+                        <input type="checkbox" id="category-<%= category._id %>" name="categories" value="<%= category._id %>" <%= result && result.categories.includes(category._id) ? 'checked' : '' %>>
+                        <label for="category-<%= category._id %>"><%= category.name %></label>
+                    </div>
+                <% }); %>
+            </div>
+            <button type="submit">Update</button>
         </form>
     </div>
-</div>
-
-<script>
-    (function () {
-        'use strict';
-        const forms = document.querySelectorAll('.needs-validation');
-        Array.prototype.slice.call(forms).forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                if (!form.checkValidity()) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
-                form.classList.add('was-validated');
-            }, false);
-        });
-    })();
-</script>
+    <script src="/js/listings/FormValidation.js"></script>
+</body>
